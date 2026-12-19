@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # DevGuard AI
 
 DevGuard AI is a production-oriented developer security platform. The monorepo currently contains a Java/Spring Boot API with identity, project management and API monitoring, plus a Python/FastAPI service for deterministic historical analytics.
@@ -36,3 +37,7 @@ Implemented: repository foundation, Spring API identity/project management/monit
 ## License
 
 License selection is pending. Do not assume this repository grants rights to redistribute or use its contents.
+=======
+# DevGuard-AI
+AI-powered API monitoring and analytics platform
+>>>>>>> origin/main
