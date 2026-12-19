@@ -25,10 +25,8 @@ export class ApiRequestError extends Error {
   }
 }
 
-function csrfCookie(): string | null {
-  const item = document.cookie.split('; ').find((value) => value.startsWith('XSRF-TOKEN='));
-  return item ? decodeURIComponent(item.slice('XSRF-TOKEN='.length)) : null;
-}
+// The CSRF endpoint returns the token used in the request header.
+let csrfToken: string | null = null;
 
 async function fetchCsrf(): Promise<void> {
   const response = await fetch(`${API_BASE_URL}/api/auth/csrf`, {
@@ -37,8 +35,15 @@ async function fetchCsrf(): Promise<void> {
   });
 
   if (!response.ok) {
-    throw new ApiRequestError(response.status, 'Could not prepare a secure request. Please retry.');
+    throw new ApiRequestError(
+      response.status,
+      'Could not prepare a secure request. Please retry.',
+    );
   }
+
+  const data = (await response.json()) as { token: string };
+
+  csrfToken = data.token;
 }
 
 async function request<T>(
@@ -49,16 +54,19 @@ async function request<T>(
   const method = (init.method ?? 'GET').toUpperCase();
   const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(method);
 
-  if (mutating && !csrfCookie()) await fetchCsrf();
+  if (mutating && !csrfToken) {
+    await fetchCsrf();
+  }
 
-  const token = mutating ? csrfCookie() : null;
   const headers = new Headers(init.headers);
 
   if (init.body && !(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
 
-  if (token) headers.set('X-XSRF-TOKEN', token);
+  if (mutating && csrfToken) {
+    headers.set('X-XSRF-TOKEN', csrfToken);
+  }
 
   let response: Response;
 
@@ -77,6 +85,7 @@ async function request<T>(
   }
 
   if (response.status === 403 && mutating && retryCsrf) {
+    csrfToken = null;
     await fetchCsrf();
     return request<T>(path, init, false);
   }
@@ -96,7 +105,7 @@ async function request<T>(
         : response.status === 401
           ? 'Your session has expired. Please sign in again.'
           : response.status === 403
-            ? 'You do not have permission to perform this action.'
+            ? 'The request is forbidden or its CSRF token is missing or invalid.'
             : response.status === 404
               ? 'This resource is no longer available.'
               : `Request failed (${response.status}).`;
@@ -112,7 +121,9 @@ async function request<T>(
     );
   }
 
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204) {
+    return undefined as T;
+  }
 
   return (await response.json()) as T;
 }
@@ -128,13 +139,12 @@ const patch = (value: unknown): RequestInit => ({
 });
 
 export const api = {
-  register: async (input: { name: string; email: string; password: string }) => {
-    const user = await request<User>('/api/auth/register', json(input));
-    return user;
-  },
+  register: (input: { name: string; email: string; password: string }) =>
+    request<User>('/api/auth/register', json(input)),
 
   login: async (input: { email: string; password: string }) => {
     const user = await request<User>('/api/auth/login', json(input));
+    csrfToken = null;
     await fetchCsrf();
     return user;
   },
@@ -143,6 +153,7 @@ export const api = {
 
   logout: async () => {
     await request<void>('/api/auth/logout', { method: 'POST' });
+    csrfToken = null;
     await fetchCsrf();
   },
 
