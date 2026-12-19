@@ -9,19 +9,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:devguard-health;DB_CLOSE_DELAY=-1",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.datasource.driver-class-name=org.h2.Driver"
-})
+@SpringBootTest
 class DatabaseConnectivityHealthTest {
 
     @Autowired
     private HealthEndpoint healthEndpoint;
 
     @Test
-    void reportsDatabaseAsUpWhenConnectionIsAvailable() {
+    void reportsPostgresDatabaseAsUpWhenConnectionIsAvailable() {
         HealthDescriptor databaseHealth = healthEndpoint.healthForPath("db");
 
         assertThat(databaseHealth).isNotNull();
