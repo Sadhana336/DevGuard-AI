@@ -1,6 +1,6 @@
 # Windows development setup
 
-This guide covers the Phase 1 repository foundation. The verified machine baseline is Java 21, Python 3.12, Node.js 26, npm 11, Git, and PostgreSQL 17. Later phases may add component-specific tools.
+This guide covers the current local development setup. The verified machine baseline is Java 21, Python 3.12, Node.js 26, npm 11, Git, and PostgreSQL 17.
 
 ## 1. Confirm tools
 
@@ -28,19 +28,47 @@ Set-Location .\DevGuard-AI
 
 ## 3. Local configuration
 
-When a component needs local settings, copy the template:
+For local settings, copy the root template (and the API template when configuring API-only values):
 
 ```powershell
 Copy-Item .env.example .env
+Copy-Item apps/api/.env.example apps/api/.env
 ```
 
-Replace placeholders only with local development values. Do not use production credentials or commit `.env`. Phase 1 does not require environment variables to run an application.
+Replace placeholders only with local development values. Do not use production credentials or commit `.env`. Set a shared random ANALYTICS_SERVICE_KEY of at least 32 bytes in both the API and analyzer process environments.
 
 ## 4. PostgreSQL
 
-PostgreSQL 17 is the planned local database baseline. Database creation, schema migrations, and application connection settings will be documented with the phase that introduces them. Do not point development work at production data.
+PostgreSQL 17 is the local database baseline. Create a local `devguard_ai` database and configure DATABASE_HOST, DATABASE_PORT, DATABASE_NAME, DATABASE_USERNAME, and DATABASE_PASSWORD for the API. Do not point development work at production data.
 
-## 5. Windows notes
+## 5. Run the API and analytics service
+
+Start PostgreSQL, then start the analyzer in one PowerShell window:
+
+```powershell
+Set-Location .\services\analyzer
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e '.[test]'
+$env:ANALYTICS_SERVICE_KEY = '<same-random-value-configured-for-the-API>'
+python -m uvicorn analyzer.main:app --host 127.0.0.1 --port 8001
+```
+
+In another PowerShell window, configure the API variables from its ignored local environment file, then:
+
+```powershell
+Set-Location .\apps\api
+Get-Content .env | Where-Object { $_ -match '^[A-Za-z_][A-Za-z0-9_]*=' } | ForEach-Object {
+    $name, $value = $_ -split '=', 2
+    Set-Item -Path "Env:$name" -Value $value
+}
+.\gradlew.bat test
+.\gradlew.bat bootRun
+```
+
+The Java API listens on port 8080; the analyzer binds to loopback port 8001. Run the analyzer test suite with `python -m pytest` from `services/analyzer`. See each component README for full configuration details.
+
+## 6. Windows notes
 
 - Run commands from PowerShell unless a component guide says otherwise.
 - Keep the checkout in a user-writable path and avoid machine-specific absolute paths in committed files.

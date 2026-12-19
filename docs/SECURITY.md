@@ -2,7 +2,7 @@
 
 ## Security posture
 
-DevGuard AI is intended to handle security-related developer data, which may include proprietary source code and vulnerability details. Treat that data as confidential and potentially sensitive. This repository currently contains foundation documentation only; no security controls are implemented by these documents.
+DevGuard AI handles security-related developer data, which may include proprietary source code and vulnerability details. Treat that data as confidential and potentially sensitive. The API implements session authentication, project membership checks, encrypted monitor request configuration, and destination restrictions for monitor execution. The analyzer accepts only minimized check metrics and has no database credentials. This does not by itself constitute a production security certification.
 
 ## Baseline requirements for implementation
 
@@ -12,6 +12,8 @@ DevGuard AI is intended to handle security-related developer data, which may inc
 - **Analyzer isolation:** run untrusted analysis in a constrained environment with no unnecessary network access, minimal filesystem access, resource/time limits, and no ambient host or cloud credentials.
 - **Data protection:** use encrypted transport and appropriately protected storage. Define access, retention, deletion, and backup policies before collecting real user data.
 - **Logging:** record security-relevant events without logging secrets, full source files, tokens, or unnecessary personal data. Restrict and retain logs deliberately.
+- **Analytics boundary:** authorize and query history in the API. Send only monitor identifier, requested range, timestamp, status code, success, and latency to the analyzer. Require a 32-byte-or-longer shared secret, compare it in constant time, bind locally to loopback, and place remote deployments behind a private network with TLS. Never include URLs, request configuration, credentials, or bodies in analytics payloads.
+- **Analytics behavior:** calculate only from persisted checks. Return null rates and latency values for empty ranges. Anomaly detection is deterministic and uses prior observations; it is an operational signal, not a guarantee that every incident is detected.
 - **Dependencies and builds:** pin or constrain dependencies, review provenance and advisories, and keep build/release artifacts traceable to source revisions.
 - **Errors and operations:** return generic external errors; keep diagnostic detail in access-controlled logs. Establish monitoring and incident response before production use.
 

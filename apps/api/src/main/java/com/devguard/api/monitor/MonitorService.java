@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.time.Duration;
+import java.time.temporal.ChronoUnit;
 
 import com.devguard.api.common.ResourceNotFoundException;
 import com.devguard.api.project.Project;
@@ -24,12 +26,13 @@ public class MonitorService {
     private final MonitorConfigCipher cipher;
     private final PublicDestinationResolver destinations;
     private final MonitorHttpClient http;
+    private final AnalyticsClient analytics;
 
     public MonitorService(ApiMonitorRepository monitors, MonitorCheckRepository checks, ProjectRepository projects,
                           ProjectMemberRepository members, MonitorConfigCipher cipher,
-                          PublicDestinationResolver destinations, MonitorHttpClient http) {
+                          PublicDestinationResolver destinations, MonitorHttpClient http, AnalyticsClient analytics) {
         this.monitors = monitors; this.checks = checks; this.projects = projects; this.members = members;
-        this.cipher = cipher; this.destinations = destinations; this.http = http;
+        this.cipher = cipher; this.destinations = destinations; this.http = http; this.analytics = analytics;
     }
 
     @Transactional
@@ -117,6 +120,20 @@ public class MonitorService {
         long p95 = sorted.isEmpty() ? 0 : sorted.get((int) Math.ceil(sorted.size() * 0.95) - 1);
         return new MonitorStatsResponse(monitorId, recent.size(), recent.isEmpty() ? 0 : successes * 100.0 / recent.size(),
                 average, p95, recent.stream().map(MonitorCheck::getCheckedAt).max(Comparator.naturalOrder()).orElse(null));
+    }
+
+    public AnalyticsResponse analytics(UUID projectId, UUID monitorId, UUID actorId, Instant from, Instant to) {
+        requireMember(projectId, actorId);
+        findMonitor(projectId, monitorId);
+        Instant end = to == null ? Instant.now() : to;
+        Instant start = from == null ? end.minus(24, ChronoUnit.HOURS) : from;
+        if (!start.isBefore(end) || Duration.between(start, end).compareTo(Duration.ofDays(90)) > 0)
+            throw new com.devguard.api.common.BadRequestException("Analytics range must be positive and no longer than 90 days.");
+        List<AnalyticsCheck> history = checks
+                .findAllByMonitorIdAndCheckedAtGreaterThanEqualAndCheckedAtLessThanOrderByCheckedAtAsc(monitorId, start, end)
+                .stream().map(check -> new AnalyticsCheck(check.getCheckedAt(), check.getHttpStatus(),
+                        check.isSuccessful(), check.getResponseTimeMillis())).toList();
+        return analytics.analyze(monitorId, start, end, history);
     }
 
     @Transactional

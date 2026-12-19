@@ -36,3 +36,7 @@ management:
 
 app:
   web-origin: ${WEB_ORIGIN:http://localhost:5173}
+
+analytics:
+  service-url: ${ANALYTICS_SERVICE_URL:http://127.0.0.1:8001}
+  service-key: ${ANALYTICS_SERVICE_KEY:}

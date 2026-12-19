@@ -39,3 +39,5 @@ Desktop.ini
 *.tmp
 *.swp
 *.swo
+**/.gradle-user/
+**/*.egg-info/

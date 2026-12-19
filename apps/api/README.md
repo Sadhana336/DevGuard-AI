@@ -59,6 +59,16 @@ Outbound checks allow only HTTP(S) hosts resolving exclusively to globally routa
 
 Flyway migration `V2` adds `api_monitors` and `monitor_checks` with project foreign keys, method/range constraints, and result-history indexes.
 
+## Analytics (Phase 5)
+
+`GET /api/projects/{projectId}/monitors/{monitorId}/analytics?from=<ISO-8601>&to=<ISO-8601>` returns analytics for the requested half-open time range. Both query parameters are optional; omitted values mean the previous 24 hours ending now. Ranges must be positive and no longer than 90 days. Project membership is checked before history is read; members may view analytics. More than 50,000 observations are rejected with a request error so callers can narrow the range.
+
+The response includes total/successful observations, availability and failure rate, latency sample count, average/minimum/maximum and P50/P95/P99 latency, status-code distribution, populated time buckets, historical anomalies, and deterministic incident explanations. Availability uses all observed checks; latency uses successful checks. Percentiles use linear interpolation. Empty history returns `dataStatus: insufficient_history` with nullable rates and latency statistics. No observations or empty time buckets are synthesized.
+
+The API queries persisted PostgreSQL rows and calls the stateless analyzer at `ANALYTICS_SERVICE_URL` (default `http://127.0.0.1:8001`) with `ANALYTICS_SERVICE_KEY`. Configure the same randomly generated 32-byte-or-longer key in both processes. The API permits plain HTTP only for loopback targets and requires HTTPS for remote analyzer URLs. The analyzer has no database access and receives no target URL, headers, credentials, query parameters, request bodies, or project/user metadata. See the [analyzer run guide](../../services/analyzer/README.md) and [internal contract v1](../../packages/contracts/analytics/v1/README.md).
+
+The analyzer flags runs of three or more consecutive failed checks and latency values above a robust threshold based on the preceding ten successful samples (median and median absolute deviation, with minimum relative/absolute thresholds). Fewer than ten preceding latency samples do not produce latency anomalies. Explanations are deterministic templates, not generated text. Signals are advisory and do not establish root cause.
+
 ## Build and test
 
 From this directory in PowerShell, with the PostgreSQL environment variables set:

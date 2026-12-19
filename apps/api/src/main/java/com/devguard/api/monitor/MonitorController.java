@@ -3,6 +3,7 @@ package com.devguard.api.monitor;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
+import java.time.Instant;
 
 import com.devguard.api.user.AppUserPrincipal;
 import jakarta.validation.Valid;
@@ -58,5 +59,11 @@ public class MonitorController {
     @GetMapping("/{monitorId}/stats") public MonitorStatsResponse stats(@PathVariable UUID projectId,
             @PathVariable UUID monitorId, @AuthenticationPrincipal AppUserPrincipal user) {
         return service.stats(projectId, monitorId, user.id());
+    }
+    @GetMapping("/{monitorId}/analytics") public AnalyticsResponse analytics(@PathVariable UUID projectId,
+            @PathVariable UUID monitorId, @AuthenticationPrincipal AppUserPrincipal user,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Instant from,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Instant to) {
+        return service.analytics(projectId, monitorId, user.id(), from, to);
     }
 }

@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-This document records the initial architecture boundaries for DevGuard AI. It is a starting point for implementation, not a claim that runtime services already exist. Phase 1 creates no application behavior.
+This document records the current architecture boundaries for DevGuard AI.
 
 ## Monorepo boundaries
 
@@ -23,8 +23,8 @@ scripts/                Repository maintenance and developer commands
 ### Planned responsibilities
 
 - **Web (`apps/web`)**: user interface and client-side input validation. It is not a trust boundary; authorization and validation must be enforced server-side.
-- **API (`apps/api`)**: identity and access enforcement, request validation, orchestration, persistence coordination, and stable external interfaces. Planned runtime: Java 21.
-- **Analyzer (`services/analyzer`)**: isolated, resource-bounded analysis tasks. Planned runtime: Python 3.12. It should receive only the minimum data required and must not receive ambient credentials.
+- **API (`apps/api`)**: identity and access enforcement, request validation, orchestration, PostgreSQL persistence, monitoring execution, and stable external interfaces. Runtime: Java 21 and Spring Boot.
+- **Analyzer (`services/analyzer`)**: isolated deterministic analytics tasks. Runtime: Python 3.12 and FastAPI. It receives minimized persisted check metrics and has no database credentials.
 - **Contracts (`packages/contracts`)**: schemas for API requests/responses and asynchronous messages. Prefer explicit versions and compatibility rules over imports between application implementations.
 - **PostgreSQL (`infra/postgres`)**: durable application state. Planned local baseline: PostgreSQL 17.
 
@@ -32,9 +32,9 @@ Node.js 26 and npm 11 are the planned web tooling baseline. Exact framework and 
 
 ## Runtime interaction model
 
-The intended request path is web client → API → persistence and, when required, a queued or otherwise isolated analyzer task. The API owns authorization and durable state transitions. Analyzer results return through a defined contract and are checked before persistence or display. Do not expose the database directly to the browser or analyzer.
+The request path is web client → API → PostgreSQL and, for analytics, API → internal analyzer. The API owns authorization and reads persisted monitoring observations before making a bounded internal call. The analyzer returns deterministic aggregates and anomaly signals through the versioned [analytics contract](../packages/contracts/analytics/v1/README.md). The analyzer is stateless and does not access PostgreSQL. Do not expose the database directly to the browser or analyzer.
 
-The initial deployment topology, queue technology, identity provider, and cloud provider remain open decisions. Select them with explicit operational, security, and cost requirements before implementation.
+The deployment topology, queue technology, identity provider, and cloud provider remain open decisions. The current analyzer integration uses a shared internal key; production remote deployments also require private networking, TLS, key rotation, and service availability controls.
 
 ## Data and trust boundaries
 

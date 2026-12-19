@@ -1,12 +1,12 @@
 # DevGuard AI
 
-DevGuard AI is a production-oriented developer security platform. This repository is the monorepo foundation for the project; Phase 1 establishes its structure, operating principles, and local setup. It does not contain application features yet.
+DevGuard AI is a production-oriented developer security platform. The monorepo currently contains a Java/Spring Boot API with identity, project management and API monitoring, plus a Python/FastAPI service for deterministic historical analytics.
 
 ## Repository layout
 
 - `apps/web/` — browser client (planned: TypeScript and Node.js toolchain).
-- `apps/api/` — primary HTTP API (planned: Java 21).
-- `services/analyzer/` — isolated analysis service (planned: Python 3.12).
+- `apps/api/` — primary HTTP API (Java 21 and Spring Boot).
+- `services/analyzer/` — isolated analytics service (Python 3.12 and FastAPI).
 - `packages/contracts/` — versioned API and event contracts shared across components.
 - `infra/postgres/` — PostgreSQL schema and local infrastructure assets.
 - `scripts/` — cross-project developer and maintenance scripts.
@@ -24,7 +24,7 @@ Copy `.env.example` to `.env` when local configuration is needed. Never commit `
 
 ## Current status
 
-Phase 1 repository foundation only. Runtime projects, database migrations, and product functionality will be added in later phases.
+Implemented: repository foundation, Spring API identity/project management/monitoring, and internal analytics service. React dashboard and advanced analytics remain future work.
 
 ## Development principles
 

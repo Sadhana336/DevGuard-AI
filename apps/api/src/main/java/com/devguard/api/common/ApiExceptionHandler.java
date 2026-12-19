@@ -78,6 +78,11 @@ public class ApiExceptionHandler {
         return response(HttpStatus.BAD_REQUEST, exception.getMessage(), request, Map.of());
     }
 
+    @ExceptionHandler(AnalyticsUnavailableException.class)
+    ResponseEntity<ApiErrorResponse> analyticsUnavailable(AnalyticsUnavailableException exception, HttpServletRequest request) {
+        return response(HttpStatus.SERVICE_UNAVAILABLE, "Analytics are temporarily unavailable.", request, Map.of());
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     ResponseEntity<ApiErrorResponse> missingRoute(NoResourceFoundException exception, HttpServletRequest request) {
         return response(HttpStatus.NOT_FOUND, "Resource not found.", request, Map.of());
