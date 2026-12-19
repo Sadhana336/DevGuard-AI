@@ -20,6 +20,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import com.devguard.api.testutil.TestConfigSecrets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -35,6 +38,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Transactional
 class IdentityProjectIntegrationTest {
+
+    @DynamicPropertySource
+    static void testSecrets(DynamicPropertyRegistry registry) {
+        registry.add("MONITOR_CONFIG_ENCRYPTION_KEY", TestConfigSecrets::monitorEncryptionKey);
+    }
 
     private static final String PASSWORD = "T-" + UUID.randomUUID() + "-integration";
 

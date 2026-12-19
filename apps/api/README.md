@@ -47,6 +47,18 @@ Validation and application errors use a consistent JSON response containing `tim
 - `/actuator/health` and `/actuator/health/db` report application and PostgreSQL health.
 - Flyway migration `V1` creates users, projects, and project membership tables. No authentication bypass or user deletion endpoint is provided.
 
+## API monitoring
+
+Monitor routes are nested under `/api/projects/{projectId}/monitors`. Project members may view monitors and history; owners and editors may create, update, delete, and run checks. `POST /api/projects/{projectId}/monitors` creates a monitor; `GET` on the collection and `GET /{monitorId}` list and read; `PUT` replaces configuration, `PATCH` updates supplied fields, and `DELETE /{monitorId}` deletes it. `POST /{monitorId}/checks` runs a check immediately. `GET /{monitorId}/checks` returns up to 100 recent results and `GET /{monitorId}/stats` returns uptime, average latency, and p95 latency for those results.
+
+Monitors can issue GET, POST, PUT, PATCH, and DELETE requests, with JSON bodies, query parameters, headers, and NONE/BASIC/BEARER authentication. Request configuration is encrypted at rest using AES-256-GCM. Set `MONITOR_CONFIG_ENCRYPTION_KEY` to a base64-encoded 32-byte key; generate one locally with `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`. An ignored-file template is provided as `.env.example`. Keep the actual key in a secret manager or ignored local environment file and back it up securely; rotating it requires re-encrypting monitor configurations before deploying the new key.
+
+The scheduler checks enabled monitors on their configured interval (minimum 30 seconds, maximum 24 hours). Per-request timeout is limited to 1–30 seconds. Results include timestamp, status, success, duration, and sanitized error details. HTTPS checks read the presented leaf certificate expiry independently; the actual API request still uses normal TLS certificate and hostname verification, and determines request success.
+
+Outbound checks allow only HTTP(S) hosts resolving exclusively to globally routable addresses. DNS resolution is checked before persistence and again by the connection manager when connecting; redirects are rejected. The client has bounded connect/response timeouts, does not use environment proxies, and caps response reads at 1 MiB. Local, private, link-local, reserved, multicast, transition and metadata destinations are rejected. Sensitive request configuration is not returned in monitor APIs or logged; error details intentionally avoid response bodies and exception messages.
+
+Flyway migration `V2` adds `api_monitors` and `monitor_checks` with project foreign keys, method/range constraints, and result-history indexes.
+
 ## Build and test
 
 From this directory in PowerShell, with the PostgreSQL environment variables set:
