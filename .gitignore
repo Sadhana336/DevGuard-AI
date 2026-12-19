@@ -41,3 +41,4 @@ Desktop.ini
 *.swo
 **/.gradle-user/
 **/*.egg-info/
+*.tsbuildinfo
